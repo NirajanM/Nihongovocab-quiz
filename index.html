@@ -1,15 +1,57 @@
-<link rel="stylesheet" href="style.css" />
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minna no Nihongo Vocab Test</title>
+  <link rel="stylesheet" href="style.css" />
   <!-- Wanakana library for live Romaji -> Kana conversion -->
   <script src="https://unpkg.com/wanakana"></script>
+</head>
+<body>
 
+  <div class="quiz-card">
+    <!-- Lesson Selection Dropdown -->
+    <div class="lesson-select-container">
+      <label for="lesson-select">Select Lesson:</label>
+      <select id="lesson-select">
+        <option value="lesson1">Lesson 1</option>
+        <option value="lesson2">Lesson 2</option>
+        <option value="lesson3">Lesson 3</option>
+        <option value="lesson4">Lesson 4</option>
+        <option value="lesson5">Lesson 5</option>
+        <option value="lesson6">Lesson 6</option>
+        <option value="lesson7">Lesson 7</option>
+        <option value="lesson8">Lesson 8</option>
+        <option value="lesson9">Lesson 9</option>
+        <option value="lesson10">Lesson 10</option>
+        <option value="lesson11" selected>Lesson 11</option>
+        <option value="lesson12">Lesson 12</option>
+        <option value="lesson13">Lesson 13</option>
+        <option value="lesson14">Lesson 14</option>
+      </select>
+    </div>
 
+    <h2 id="lesson-title">Lesson 11 Vocab Test</h2>
+    <div class="word-display" id="english-word">Loading...</div>
+    <input type="text" id="kana-input" placeholder="Type Romaji here..." autofocus autocomplete="off" />
+    <div class="feedback" id="feedback"></div>
+    <div class="counter" id="remaining"></div>
+  </div>
 
-<div class="quiz-card">
-  <h2>Lesson 11 Vocab Test</h2>
-  <div class="word-display" id="english-word">Loading...</div>
-  <input type="text" id="kana-input" placeholder="Type Romaji here..." autofocus autocomplete="off" />
-  <div class="feedback" id="feedback"></div>
-  <div class="counter" id="remaining"></div>
-</div>
+  <script src="script.js"></script>
+  <script>
+    // Bind dropdown change event to reload queue in JavaScript
+    const lessonSelect = document.getElementById("lesson-select");
+    const lessonTitle = document.getElementById("lesson-title");
 
-<script src="script.js"></script>
+    lessonSelect.addEventListener("change", (e) => {
+      const selectedLesson = e.target.value;
+      lessonTitle.textContent = `Lesson ${selectedLesson.replace("lesson", "")} Vocab Test`;
+      if (typeof loadLesson === "function") {
+        loadLesson(selectedLesson);
+      }
+    });
+  </script>
+</body>
+</html>
