@@ -1,0 +1,30 @@
+[
+  {
+    "lesson": 16,
+    "reason": "suffix",
+    "jp": "～番",
+    "kana": "～ばん",
+    "en": "number"
+  },
+  {
+    "lesson": 20,
+    "reason": "sentence",
+    "jp": "どうするの？",
+    "kana": "どうするの？",
+    "en": "What will you do?"
+  },
+  {
+    "lesson": 20,
+    "reason": "sentence",
+    "jp": "国へ帰るの？",
+    "kana": "くにへかえるの？",
+    "en": "Going back to your country?"
+  },
+  {
+    "lesson": 21,
+    "reason": "suffix",
+    "jp": "～について",
+    "kana": "～について",
+    "en": "about / concerning"
+  }
+]

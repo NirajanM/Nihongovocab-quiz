@@ -2,56 +2,74 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Minna no Nihongo Vocab Test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Minna no Nihongo I — Vocab Drill</title>
+  <meta name="description" content="Type the Japanese reading for each English word, lesson by lesson, from Minna no Nihongo I." />
   <link rel="stylesheet" href="style.css" />
-  <!-- Wanakana 5.3.1 (vendored, MIT) for live Romaji -> Kana conversion -->
-  <script src="vendor/wanakana.min.js"></script>
 </head>
 <body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-jp jp">みんなの日本語</span>
+        <span class="brand-en">vocab drill</span>
+      </div>
+      <button id="romaji-toggle" class="ghost" type="button" aria-pressed="false">romaji</button>
+    </header>
 
-  <div class="quiz-card">
-    <!-- Lesson Selection Dropdown -->
-    <div class="lesson-select-container">
-      <label for="lesson-select">Select Lesson:</label>
-      <select id="lesson-select">
-        <option value="lesson1">Lesson 1</option>
-        <option value="lesson2">Lesson 2</option>
-        <option value="lesson3">Lesson 3</option>
-        <option value="lesson4">Lesson 4</option>
-        <option value="lesson5">Lesson 5</option>
-        <option value="lesson6">Lesson 6</option>
-        <option value="lesson7">Lesson 7</option>
-        <option value="lesson8">Lesson 8</option>
-        <option value="lesson9">Lesson 9</option>
-        <option value="lesson10">Lesson 10</option>
-        <option value="lesson11" selected>Lesson 11</option>
-        <option value="lesson12">Lesson 12</option>
-        <option value="lesson13">Lesson 13</option>
-        <option value="lesson14">Lesson 14</option>
-      </select>
+    <div class="layout">
+      <nav class="rail" aria-label="Lessons">
+        <p class="rail-title">Lesson</p>
+        <div class="rail-chips" id="lesson-rail"></div>
+      </nav>
+
+      <main class="stage">
+        <section class="card quiz" id="quiz-card" aria-label="Quiz">
+          <div class="card-head">
+            <span class="eyebrow">English → にほんご</span>
+            <span class="badge" id="lesson-badge">Lesson 1</span>
+          </div>
+
+          <h1 class="prompt" id="prompt">—</h1>
+          <p class="prompt-note jp" id="prompt-note" hidden></p>
+
+          <label class="sr-only" for="answer">Type the reading in romaji</label>
+          <input
+            id="answer"
+            class="answer"
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="type in romaji…"
+          />
+          <p class="mirror" id="mirror-romaji" aria-hidden="true"></p>
+
+          <div class="feedback" id="feedback" aria-live="polite"></div>
+
+          <div class="progress" role="progressbar" aria-label="Lesson progress">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="meta">
+            <span id="remaining">—</span>
+            <span id="score"></span>
+          </div>
+        </section>
+
+        <section class="card results" id="results" hidden aria-label="Lesson results"></section>
+      </main>
     </div>
 
-    <h2 id="lesson-title">Lesson 11 Vocab Test</h2>
-    <div class="word-display" id="english-word">Loading...</div>
-    <input type="text" id="kana-input" placeholder="Type Romaji here..." autofocus autocomplete="off" />
-    <div class="feedback" id="feedback"></div>
-    <div class="counter" id="remaining"></div>
+    <p class="footnote">Enter to submit · Esc to reveal · progress stays in this browser</p>
   </div>
 
-  <script src="script.js"></script>
-  <script>
-    // Bind dropdown change event to reload queue in JavaScript
-    const lessonSelect = document.getElementById("lesson-select");
-    const lessonTitle = document.getElementById("lesson-title");
+  <span class="sr-only" id="live-status" aria-live="polite"></span>
 
-    lessonSelect.addEventListener("change", (e) => {
-      const selectedLesson = e.target.value;
-      lessonTitle.textContent = `Lesson ${selectedLesson.replace("lesson", "")} Vocab Test`;
-      if (typeof loadLesson === "function") {
-        loadLesson(selectedLesson);
-      }
-    });
-  </script>
+  <script src="vendor/wanakana.min.js"></script>
+  <script src="data/vocab.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
