@@ -1,0 +1,15 @@
+{
+  "name": "nihongovocab-quiz",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Minna no Nihongo I vocabulary drill (lessons 1-25)",
+  "scripts": {
+    "build": "node tools/build-vocab.mjs",
+    "validate": "node tools/validate-vocab.mjs",
+    "test": "node tools/validate-vocab.mjs && node tools/smoke-test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}
