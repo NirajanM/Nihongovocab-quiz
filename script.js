@@ -75,7 +75,7 @@ const minnaNoNihongoVocab = {
     { kana: ["うけつけ"], english: "reception desk" },
     { kana: ["ロビー"], english: "lobby" },
     { kana: ["へや"], english: "room" },
-    { kana: ["トイレ", "お手洗い", "おてあらい"], english: "restroom, toilet" },
+    { kana: ["トイレ", "おてあらい"], english: "restroom, toilet" },
     { kana: ["かいだん"], english: "staircase" },
     { kana: ["エレベーター"], english: "elevator, lift" },
     { kana: ["エスカレーター"], english: "escalator" },
@@ -271,7 +271,7 @@ const minnaNoNihongoVocab = {
     { kana: ["はな"], english: "flower" },
     { kana: ["シャツ"], english: "shirt" },
     { kana: ["プレゼント"], english: "present, gift" },
-    { kana: ["荷物", "にもつ"], english: "baggage, parcel" },
+    { kana: ["にもつ"], english: "baggage, parcel" },
     { kana: ["おかね"], english: "money" },
     { kana: ["きっぷ"], english: "ticket" },
     { kana: ["クリスマス"], english: "Christmas" },
@@ -388,7 +388,7 @@ const minnaNoNihongoVocab = {
     { kana: ["ぞう"], english: "elephant" },
     { kana: ["き"], english: "tree, wood" },
     { kana: ["もの"], english: "thing" },
-    { kana: ["電池", "でんち"], english: "battery" },
+    { kana: ["でんち"], english: "battery" },
     { kana: ["はこ"], english: "box" },
     { kana: ["スイッチ"], english: "switch" },
     { kana: ["れいぞうこ"], english: "refrigerator" },
@@ -402,7 +402,7 @@ const minnaNoNihongoVocab = {
     { kana: ["コンビニ"], english: "convenience store" },
     { kana: ["こうえん"], english: "park" },
     { kana: ["きっさてん"], english: "coffee shop, cafe" },
-    { kana: ["本屋", "ほんや"], english: "bookstore" },
+    { kana: ["ほんや"], english: "bookstore" },
     { kana: ["のりば"], english: "a fixed place to catch a taxi/train" },
     { kana: ["けん"], english: "prefecture" },
     { kana: ["うえ"], english: "on, above, up" },
@@ -473,7 +473,7 @@ const minnaNoNihongoVocab = {
     { kana: ["すずしい"], english: "cool" },
     { kana: ["あまい"], english: "sweet" },
     { kana: ["からい"], english: "spicy, hot" },
-    { kana: ["重い", "おもい"], english: "heavy" },
+    { kana: ["おもい"], english: "heavy" },
     { kana: ["かるい"], english: "light (weight)" },
     { kana: ["いい"], english: "prefer (coffee)" },
     { kana: ["きせつ"], english: "season" },
@@ -575,9 +575,11 @@ const minnaNoNihongoVocab = {
 };
 
 // Application State
-let currentLessonKey = "lesson11"; 
+let currentLessonKey = "lesson11";
 let queue = shuffle([...minnaNoNihongoVocab[currentLessonKey]]);
 let currentWord = null;
+let lessonComplete = false;
+let awaitingAdvance = false;
 
 // DOM Elements
 const englishDisplay = document.getElementById("english-word");
@@ -586,7 +588,8 @@ const feedbackDisplay = document.getElementById("feedback");
 const remainingDisplay = document.getElementById("remaining");
 
 // Bind Wanakana for Japanese Romaji-to-Kana typing
-if (window.wanakana) {
+const hasWanakana = typeof window.wanakana !== "undefined";
+if (hasWanakana) {
   wanakana.bind(inputField);
 }
 
@@ -599,6 +602,29 @@ function shuffle(array) {
   return shuffled;
 }
 
+// Wanakana only ever emits hiragana, so a katakana word such as ノート can never
+// be typed directly. Folding both sides to hiragana makes those words answerable
+// while still accepting either script from the user.
+function normaliseAnswer(value) {
+  const text = String(value == null ? "" : value).normalize("NFKC").trim();
+  // convertLongVowelMark must stay off: Wanakana otherwise rewrites ノート as
+  // のうと, which no romaji user would ever type.
+  const kanaText = hasWanakana
+    ? wanakana.toHiragana(text, { convertLongVowelMark: false })
+    : text;
+  return kanaText.replace(/[\s\u3000]/g, "");
+}
+
+function isAnswerCorrect(input, word) {
+  const attempt = normaliseAnswer(input);
+  if (!attempt) return false;
+  return word.kana.some((option) => normaliseAnswer(option) === attempt);
+}
+
+function lessonLabel(lessonKey) {
+  return `Lesson ${lessonKey.replace("lesson", "")}`;
+}
+
 function loadLesson(lessonKey) {
   if (!minnaNoNihongoVocab[lessonKey]) return;
   currentLessonKey = lessonKey;
@@ -607,45 +633,66 @@ function loadLesson(lessonKey) {
 }
 
 function loadNextQuestion() {
+  awaitingAdvance = false;
+  feedbackDisplay.textContent = "";
+  feedbackDisplay.className = "feedback";
+
   if (queue.length === 0) {
-    englishDisplay.textContent = `🎉 ${currentLessonKey.toUpperCase()} Complete!`;
+    lessonComplete = true;
+    currentWord = null;
+    englishDisplay.textContent = `🎉 ${lessonLabel(currentLessonKey)} complete!`;
+    inputField.value = "";
     inputField.style.display = "none";
-    feedbackDisplay.textContent = "";
-    remainingDisplay.textContent = "";
+    inputField.blur();
+    remainingDisplay.textContent = "Press Enter to practise this lesson again.";
     return;
   }
-  
+
+  lessonComplete = false;
   inputField.style.display = "block";
   currentWord = queue[0];
   englishDisplay.textContent = currentWord.english;
   inputField.value = "";
   remainingDisplay.textContent = `Words remaining: ${queue.length}`;
+  inputField.focus();
 }
 
 inputField.addEventListener("keydown", function (event) {
-  if (event.key === "Enter") {
-    const userInputValue = inputField.value.trim();
+  if (event.key !== "Enter") return;
+  // Mid-composition Enter belongs to the IME, not to the quiz.
+  if (event.isComposing || event.keyCode === 229) return;
 
-    if (!userInputValue) return;
+  if (lessonComplete) {
+    loadLesson(currentLessonKey);
+    return;
+  }
 
-    // Check if the input matches any valid option in the kana array
-    const isCorrect = currentWord.kana.includes(userInputValue);
-
-    if (isCorrect) {
-      feedbackDisplay.textContent = "Correct!";
-      feedbackDisplay.className = "feedback correct";
-      queue.shift(); 
-    } else {
-      const primaryAnswer = currentWord.kana.join(" / ");
-      feedbackDisplay.textContent = `Incorrect! Correct answer: ${primaryAnswer}`;
-      feedbackDisplay.className = "feedback incorrect";
-      
-      // Push failed word to back of queue
-      const failedWord = queue.shift();
-      queue.push(failedWord);
-    }
-
+  if (awaitingAdvance) {
     loadNextQuestion();
+    return;
+  }
+
+  const userInputValue = inputField.value.trim();
+  if (!userInputValue) return;
+
+  if (isAnswerCorrect(userInputValue, currentWord)) {
+    feedbackDisplay.textContent = "Correct!";
+    feedbackDisplay.className = "feedback correct";
+    queue.shift();
+    awaitingAdvance = true;
+    setTimeout(() => {
+      if (awaitingAdvance) loadNextQuestion();
+    }, 600);
+  } else {
+    const primaryAnswer = currentWord.kana.join(" / ");
+    feedbackDisplay.textContent = `Incorrect! Correct answer: ${primaryAnswer}`;
+    feedbackDisplay.className = "feedback incorrect";
+    awaitingAdvance = true;
+
+    // Retry the word later in the same run instead of dropping it.
+    const failedWord = queue.shift();
+    queue.push(failedWord);
+    inputField.select();
   }
 });
 
