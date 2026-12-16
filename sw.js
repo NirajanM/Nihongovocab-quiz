@@ -1,5 +1,5 @@
 // Offline app shell. Cache name changes whenever the shipped files change.
-const CACHE_NAME = "minna-vocab-v5";
+const CACHE_NAME = "minna-vocab-v6";
 const CACHE_PREFIX = "minna-vocab-";
 const SHELL = [
   "./",

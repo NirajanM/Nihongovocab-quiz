@@ -1,23 +1,29 @@
-# Minna no Nihongo I: vocabulary drill
+# Minna no Nihongo I & II: vocabulary drill
 
-A no-build, offline-capable vocabulary quiz for *Minna no Nihongo Shokyū I*
-(lessons 1-25). An English meaning is shown; you type the Japanese reading in
-romaji and it is converted to kana as you type. Katakana is part of the
+A no-build, offline-capable vocabulary quiz for *Minna no Nihongo Shokyū I & II*
+(lessons 1-50), split into JLPT levels: **N5** covers lessons 1-25 and **N4**
+covers lessons 26-50. An English meaning is shown; you type the Japanese reading
+in romaji and it is converted to kana as you type. Katakana is part of the
 vocabulary, so katakana words accept both katakana and hiragana input.
 
 Live: <https://binit27.github.io/Nihongovocab-quiz/>
 
 ## Using it
 
-- Pick a lesson on the left (on mobile: scroll the lesson strip). Seen lessons
-  show a mastery bar based on your best score.
+- Pick **N5** (lessons 1-25) or **N4** (lessons 26-50) above the lesson list,
+  then pick a lesson (on mobile: scroll the lesson strip). Seen lessons show a
+  mastery bar based on your best score.
+- Use the three practice modes above the quiz card:
+  - **Lessons**: drill one textbook lesson at a time.
+  - **Mixed practice**: 20 random words from the selected level, with its own
+    best score per level.
+  - **Weak words**: every word you miss or skip in the selected level is
+    tracked here. The mode enables when you have weak words and drills up to
+    20 at a time, most-missed first, until you answer them cleanly in a later
+    pass.
 - Type the reading, press **Enter**. `ノート` and `のーと` both work.
 - Wrong answer or **Esc** reveals the reading, **Enter** continues. Missed
   words come back later in the same run.
-- **Mixed review** draws 20 random words from all lessons.
-- **Weak words** tracks every word you miss or skip. Those words return in a
-  Weak words session (up to 20 at a time, most-missed first) until you answer
-  them cleanly in a later pass.
 - The results card shows accuracy, best score, the words you missed, and
   one-click retry, replay, and next-lesson actions.
 - The reveal and the missed list show the romaji reading alongside the kana,
@@ -40,9 +46,9 @@ Live: <https://binit27.github.io/Nihongovocab-quiz/>
 index.html                markup for the drill (loads the local scripts)
 style.css                 washi/sumi theme, light + dark, manual theme override
 app.js                    quiz engine: queue, matching, scoring, weak words, results
-data/vocab.js             window.MINNA_VOCAB, the whole dataset
+data/vocab.js             window.MINNA_VOCAB, the whole dataset (50 lessons)
 data/audio-map.js         kana reading -> bundled pronunciation clip
-audio/                    eSpeak NG MP3 pronunciation clips (817 readings)
+audio/                    eSpeak NG MP3 pronunciation clips (1711 readings)
 data/SOURCES.md           where the words and audio come from
 vendor/wanakana.min.js    Wanakana 5.3.1, MIT, vendored (no CDN at runtime)
 manifest.webmanifest      installable app metadata
