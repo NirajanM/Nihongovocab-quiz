@@ -6,6 +6,7 @@
   "description": "Minna no Nihongo I vocabulary drill (lessons 1-25)",
   "scripts": {
     "build": "node tools/build-vocab.mjs",
+    "build:audio": "node tools/build-audio.mjs",
     "validate": "node tools/validate-vocab.mjs",
     "test": "node tools/validate-vocab.mjs && node tools/smoke-test.mjs"
   },

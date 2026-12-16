@@ -10,6 +10,8 @@
   }
 
   const hasWanakana = typeof window.wanakana !== "undefined";
+  const audioMap =
+    window.MINNA_AUDIO && typeof window.MINNA_AUDIO === "object" ? window.MINNA_AUDIO : null;
   const lessonNumbers = Object.keys(vocab.lessons).map(Number).sort((a, b) => a - b);
   const STORE_KEY = "minna-vocab:v2";
   const ADVANCE_DELAY = 520;
@@ -165,8 +167,18 @@
     }
   }
 
+  function audioUrl(entry) {
+    if (!audioMap || !entry) return null;
+    const url = audioMap[entry.kana[0]];
+    return typeof url === "string" && url ? url : null;
+  }
+
   function speechAvailable() {
-    return Boolean(japaneseVoice());
+    return Boolean(japaneseVoice() || (audioMap && Object.keys(audioMap).length > 0));
+  }
+
+  function canSpeak(entry) {
+    return Boolean(japaneseVoice() || audioUrl(entry));
   }
 
   function syncRomajiToggle() {
@@ -183,17 +195,42 @@
     els.soundToggle.classList.toggle("is-on", Boolean(store.settings.sound));
   }
 
+  let activeAudio = null;
+
+  function playAudio(url) {
+    try {
+      if (typeof window.Audio !== "function") return false;
+      if (activeAudio) {
+        try {
+          activeAudio.pause();
+          activeAudio.currentTime = 0;
+        } catch {}
+      }
+      const audio = new window.Audio(url);
+      activeAudio = audio;
+      const played = audio.play();
+      if (played && typeof played.catch === "function") played.catch(() => {});
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function speakEntry(entry) {
     const voice = japaneseVoice();
-    if (!voice) return;
-    try {
-      const utterance = new window.SpeechSynthesisUtterance(entry.kana[0]);
-      utterance.voice = voice;
-      utterance.lang = voice.lang || "ja-JP";
-      utterance.rate = 0.85;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utterance);
-    } catch {}
+    if (voice) {
+      try {
+        const utterance = new window.SpeechSynthesisUtterance(entry.kana[0]);
+        utterance.voice = voice;
+        utterance.lang = voice.lang || "ja-JP";
+        utterance.rate = 0.85;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+        return;
+      } catch {}
+    }
+    const url = audioUrl(entry);
+    if (url) playAudio(url);
   }
 
   const SPEAK_ICON =
@@ -405,7 +442,7 @@
     const wrapper = document.createElement("span");
     wrapper.className = "reveal " + kind;
     wrapper.innerHTML = parts.join("");
-    if (speechAvailable()) {
+    if (canSpeak(entry)) {
       wrapper.append(" ", makeSpeakButton("Hear the answer", entry));
     }
     return wrapper;
@@ -527,7 +564,7 @@
         romaji.textContent = romajiOf(entry.kana[0]);
         li.append(" ", romaji);
       }
-      if (speechAvailable()) {
+      if (canSpeak(entry)) {
         li.append(" ", makeSpeakButton("Hear word", entry));
       }
       ul.append(li);

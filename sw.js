@@ -1,5 +1,5 @@
 // Offline app shell. Cache name changes whenever the shipped files change.
-const CACHE_NAME = "minna-vocab-v4";
+const CACHE_NAME = "minna-vocab-v5";
 const CACHE_PREFIX = "minna-vocab-";
 const SHELL = [
   "./",
@@ -8,6 +8,7 @@ const SHELL = [
   "./app.js",
   "./celebrate.js",
   "./data/vocab.js",
+  "./data/audio-map.js",
   "./vendor/wanakana.min.js",
   "./manifest.webmanifest",
   "./icons/favicon.svg",
@@ -71,6 +72,22 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Pronunciation clips are immutable and fetched on demand; cache them once played.
+  if (url.pathname.includes("/audio/")) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response && response.ok && response.type === "basic") {
+          cache.put(request, response.clone()).catch(() => {});
+        }
+        return response;
+      }).catch(() => new Response("Offline", { status: 503 })),
+    );
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(

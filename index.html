@@ -38,7 +38,10 @@
       </div>
 
       <div class="topbar-tools" role="group" aria-label="Study settings">
-        <button id="romaji-toggle" class="ghost tool" type="button" aria-pressed="true" title="Show romaji hints">romaji</button>
+        <div class="tool-stack">
+          <button id="romaji-toggle" class="ghost tool" type="button" aria-pressed="true" aria-describedby="romaji-note" title="Show romaji hints">romaji</button>
+          <span class="tool-note" id="romaji-note">show romaji reading</span>
+        </div>
         <button id="sound-toggle" class="ghost tool tool--icon" type="button" aria-pressed="false" aria-label="Auto pronunciation" title="Auto pronunciation" hidden>
           <span class="tool-icon icon-off" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.6v4.8h3.1L12 18.2V5.8L7.1 9.6H4Z"/><path d="M16.2 9.6l4.3 4.8M20.5 9.6l-4.3 4.8"/></svg>
@@ -146,6 +149,7 @@
 
   <script src="vendor/wanakana.min.js"></script>
   <script src="data/vocab.js"></script>
+  <script src="data/audio-map.js"></script>
   <script src="celebrate.js"></script>
   <script src="app.js"></script>
   <script>

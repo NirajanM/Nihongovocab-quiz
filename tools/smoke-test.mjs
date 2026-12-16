@@ -61,6 +61,21 @@ Object.defineProperty(window, "speechSynthesis", {
     removeEventListener: (type, listener) => voiceListeners.delete(listener),
   },
 });
+const playedAudio = [];
+Object.defineProperty(window, "Audio", {
+  configurable: true,
+  value: class {
+    constructor(src) {
+      this.src = src;
+      this.currentTime = 0;
+    }
+    play() {
+      playedAudio.push(this.src);
+      return Promise.resolve();
+    }
+    pause() {}
+  },
+});
 // Old v2 saves stored romaji: false by default; the v3 migration turns it on once.
 window.localStorage.setItem(
   "minna-vocab:v2",
@@ -162,10 +177,13 @@ ok($$count("#lesson-rail .chip") === 25, "rail renders 25 lesson chips",
   `found ${$$count("#lesson-rail .chip")}`);
 ok($("#prompt").textContent.trim().length > 0, "first prompt is populated");
 ok(Boolean(currentEntry().entry), "first prompt is a vocab entry");
+ok(Boolean(VOCAB) && Object.keys(window.MINNA_AUDIO || {}).length > 800, "pronunciation audio map is loaded");
 
 console.log("\nromaji toggle");
 const romajiToggle = $("#romaji-toggle");
 ok(Boolean(romajiToggle), "#romaji-toggle exists");
+ok(Boolean($("#romaji-note")) && $("#romaji-note").textContent.includes("romaji"),
+  "romaji toggle has a small helper note");
 ok(romajiToggle.getAttribute("aria-pressed") === "true", "romaji is on by default");
 ok(romajiToggle.classList.contains("is-on"), "romaji button starts active");
 click(romajiToggle);
@@ -204,7 +222,7 @@ ok(soundToggle.getAttribute("aria-pressed") === "false", "sound toggles off");
 ok(!soundToggle.classList.contains("is-on"), "sound button loses .is-on");
 fakeVoices.length = 0;
 for (const listener of voiceListeners) listener();
-ok(soundToggle.hidden === true, "auto pronunciation hides when no Japanese voice is available");
+ok(soundToggle.hidden === false, "auto pronunciation stays available via bundled audio without a voice");
 fakeVoices.push({ name: "Test Japanese", lang: "ja-JP" });
 for (const listener of voiceListeners) listener();
 ok(soundToggle.hidden === false, "auto pronunciation returns when a Japanese voice appears");
@@ -244,6 +262,12 @@ click(speakButton);
 ok(spoken.length > 0 && spoken.at(-1).text === wrongTarget.entry.kana[0], "speak button speaks the answer",
   `spoken was ${JSON.stringify(spoken.at(-1))}`);
 ok(spoken.at(-1).voice?.lang === "ja-JP", "speech selects the Japanese voice");
+fakeVoices.length = 0;
+click(speakButton);
+ok(playedAudio.length > 0 && /^audio\/[0-9a-f]+\.mp3$/.test(playedAudio.at(-1)),
+  "speak button falls back to bundled audio when no Japanese voice exists",
+  `played was ${JSON.stringify(playedAudio.at(-1))}`);
+fakeVoices.push({ name: "Test Japanese", lang: "ja-JP" });
 ok(weakButton.hidden === false, "weak review button becomes visible after a wrong answer");
 ok(weakCount.textContent.trim() === "1", "#weak-count updates to 1",
   `weak count was ${JSON.stringify(weakCount.textContent)}`);

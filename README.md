@@ -23,12 +23,11 @@ Live: <https://binit27.github.io/Nihongovocab-quiz/>
 - The reveal and the missed list show the romaji reading alongside the kana,
   kanji, and usage note. **romaji** in the header turns this on and off; it is
   on by default.
-- **Auto pronunciation** appears in the header when the browser exposes a
-  Japanese speech voice (common on phones and most desktop browsers). It
-  speaks the word on reveal and on a correct answer. Browsers without a
-  Japanese voice, some Linux setups without a speech daemon, hide the toggle
-  instead of showing a silent control. The speaker button in each reveal uses
-  the same voice.
+- **Auto pronunciation** speaks the word on reveal and on a correct answer.
+  It uses the browser's Japanese speech voice when one exists, and falls back
+  to bundled eSpeak NG MP3 clips when it does not, so the speaker works in any
+  browser. The speaker button in each reveal and missed-list row uses the same
+  path.
 - The theme button cycles auto, light, and dark.
 - Progress, weak words, and settings are kept in `localStorage`.
 - The app is installable and works offline: it ships a web app manifest and a
@@ -42,13 +41,16 @@ index.html                markup for the drill (loads the local scripts)
 style.css                 washi/sumi theme, light + dark, manual theme override
 app.js                    quiz engine: queue, matching, scoring, weak words, results
 data/vocab.js             window.MINNA_VOCAB, the whole dataset
-data/SOURCES.md           where the words come from and what was filtered out
+data/audio-map.js         kana reading -> bundled pronunciation clip
+audio/                    eSpeak NG MP3 pronunciation clips (817 readings)
+data/SOURCES.md           where the words and audio come from
 vendor/wanakana.min.js    Wanakana 5.3.1, MIT, vendored (no CDN at runtime)
 manifest.webmanifest      installable app metadata
 sw.js                     offline app-shell cache
 celebrate.js              paper-confetti flourish on strong results (optional hook)
 icons/                    app icons, favicon, maskable icon, apple-touch-icon
 tools/build-vocab.mjs     regenerates data/vocab.js from the source snapshots
+tools/build-audio.mjs     regenerates audio/ and data/audio-map.js (espeak-ng + ffmpeg)
 tools/validate-vocab.mjs  data invariants (kana-only readings, required fields)
 tools/smoke-test.mjs      jsdom test that drives the real UI
 ```
@@ -76,11 +78,13 @@ never matched.
 ```sh
 npm install
 npm test          # validate data, then run the jsdom UI smoke test
-npm run build     # re-extract data/vocab.js (needs network, for lessons 15-25)
+npm run build       # re-extract data/vocab.js (needs network, for lessons 15-25)
+npm run build:audio # regenerate audio/ and data/audio-map.js (needs espeak-ng + ffmpeg)
 ```
 
 Regenerating data is a one-time operation and is committed; the site itself has
-no build step and no network dependencies.
+no build step and no network dependencies. Pronunciation clips are fetched on
+demand and cached by the service worker after first play.
 
 When shipping changes to the shell files (`index.html`, `style.css`, `app.js`,
 data, icons), bump `CACHE_NAME` in `sw.js` so installed copies clear their old
@@ -91,4 +95,6 @@ new versions immediately.
 ## Content and licensing
 
 Vocabulary and translations belong to 3A Corporation and are used here for
-personal, non-commercial study only. See [`data/SOURCES.md`](data/SOURCES.md).
+personal, non-commercial study only. Pronunciation audio is synthesized
+offline from the kana readings with eSpeak NG. See
+[`data/SOURCES.md`](data/SOURCES.md).
