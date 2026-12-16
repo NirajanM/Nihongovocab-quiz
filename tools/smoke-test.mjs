@@ -37,6 +37,30 @@ const dom = new JSDOM(html, {
 const { window } = dom;
 // jsdom has no canvas backend; celebrate.js should bail gracefully when null.
 if (window.HTMLCanvasElement) window.HTMLCanvasElement.prototype.getContext = () => null;
+// Stub Web Speech so the TTS path can be exercised under jsdom.
+const fakeVoices = [{ name: "Test Japanese", lang: "ja-JP" }];
+const voiceListeners = new Set();
+const spoken = [];
+window.SpeechSynthesisUtterance = class {
+  constructor(text) {
+    this.text = text;
+    this.lang = "";
+    this.voice = null;
+    this.rate = 1;
+  }
+};
+Object.defineProperty(window, "speechSynthesis", {
+  configurable: true,
+  value: {
+    getVoices: () => fakeVoices,
+    speak: (utterance) => spoken.push(utterance),
+    cancel: () => {},
+    addEventListener: (type, listener) => {
+      if (type === "voiceschanged") voiceListeners.add(listener);
+    },
+    removeEventListener: (type, listener) => voiceListeners.delete(listener),
+  },
+});
 for (const src of scriptSrcs) {
   if (/^(?:https?:)?\/\//i.test(src)) continue;
   const file = src.replace(/^\.?\//, "");
@@ -53,6 +77,7 @@ const doc = window.document;
 const $ = (selector) => doc.querySelector(selector);
 const VOCAB = window.MINNA_VOCAB;
 const toHiragana = (text) => window.wanakana.toHiragana(text, { convertLongVowelMark: false });
+const toRomaji = (text) => window.wanakana.toRomaji(text, { convertLongVowelMark: false });
 
 const allEntries = () =>
   Object.keys(VOCAB.lessons).flatMap((n) =>
@@ -146,6 +171,7 @@ ok(!doc.documentElement.hasAttribute("data-theme"), "auto mode removes html[data
 console.log("\nsound toggle");
 const soundToggle = $("#sound-toggle");
 ok(Boolean(soundToggle), "#sound-toggle exists");
+ok(soundToggle.hidden === false, "auto pronunciation is shown when a Japanese voice exists");
 ok(soundToggle.getAttribute("aria-pressed") === "false", "sound starts off");
 click(soundToggle);
 ok(soundToggle.getAttribute("aria-pressed") === "true", "sound toggles on");
@@ -153,6 +179,12 @@ ok(soundToggle.classList.contains("is-on"), "sound button gains .is-on");
 click(soundToggle);
 ok(soundToggle.getAttribute("aria-pressed") === "false", "sound toggles off");
 ok(!soundToggle.classList.contains("is-on"), "sound button loses .is-on");
+fakeVoices.length = 0;
+for (const listener of voiceListeners) listener();
+ok(soundToggle.hidden === true, "auto pronunciation hides when no Japanese voice is available");
+fakeVoices.push({ name: "Test Japanese", lang: "ja-JP" });
+for (const listener of voiceListeners) listener();
+ok(soundToggle.hidden === false, "auto pronunciation returns when a Japanese voice appears");
 
 console.log("\ncorrect answer advances");
 const progressBar = $(".progress");
@@ -180,7 +212,15 @@ type("zzzz");
 const feedback = $("#feedback").textContent;
 ok(feedback.includes(wrongTarget.entry.kana[0]), "reveal shows the expected reading",
   `feedback was ${JSON.stringify(feedback)}`);
+ok(feedback.includes(toRomaji(wrongTarget.entry.kana[0])), "reveal shows the romaji reading",
+  `feedback was ${JSON.stringify(feedback)}`);
 ok(feedback.includes("Enter to continue"), "reveal waits for Enter");
+const speakButton = $("#feedback .speak");
+ok(Boolean(speakButton), "reveal includes a speak button when a voice exists");
+click(speakButton);
+ok(spoken.length > 0 && spoken.at(-1).text === wrongTarget.entry.kana[0], "speak button speaks the answer",
+  `spoken was ${JSON.stringify(spoken.at(-1))}`);
+ok(spoken.at(-1).voice?.lang === "ja-JP", "speech selects the Japanese voice");
 ok(weakButton.hidden === false, "weak review button becomes visible after a wrong answer");
 ok(weakCount.textContent.trim() === "1", "#weak-count updates to 1",
   `weak count was ${JSON.stringify(weakCount.textContent)}`);
@@ -216,6 +256,8 @@ const skipTarget = currentEntry();
 pressEscape();
 const skipFeedback = $("#feedback").textContent;
 ok(skipFeedback.includes(skipTarget.entry.kana[0]), "Esc skip reveals the expected reading",
+  `feedback was ${JSON.stringify(skipFeedback)}`);
+ok(skipFeedback.includes(toRomaji(skipTarget.entry.kana[0])), "Esc skip reveals the romaji reading",
   `feedback was ${JSON.stringify(skipFeedback)}`);
 ok($("#live-status").textContent.includes("Skipped"), "skip announces itself",
   `live status was ${JSON.stringify($("#live-status").textContent)}`);

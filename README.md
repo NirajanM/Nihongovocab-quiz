@@ -20,10 +20,15 @@ Live: <https://binit27.github.io/Nihongovocab-quiz/>
   them cleanly in a later pass.
 - The results card shows accuracy, best score, the words you missed, and
   one-click retry, replay, and next-lesson actions.
-- **romaji** shows romaji hints in the reveal and missed list. **Auto
-  pronunciation** speaks the word on reveal and on a correct answer using the
-  browser's speech synthesis (when available). The theme button cycles
-  auto, light, and dark.
+- The reveal and the missed list always show the romaji reading alongside
+  the kana, kanji, and usage note.
+- **Auto pronunciation** appears in the header when the browser exposes a
+  Japanese speech voice (common on phones and most desktop browsers). It
+  speaks the word on reveal and on a correct answer. Browsers without a
+  Japanese voice, some Linux setups without a speech daemon, hide the toggle
+  instead of showing a silent control. The speaker button in each reveal uses
+  the same voice.
+- The theme button cycles auto, light, and dark.
 - Progress, weak words, and settings are kept in `localStorage`.
 - The app is installable and works offline: it ships a web app manifest and a
   service worker that caches the app shell on first visit. Add it to your home

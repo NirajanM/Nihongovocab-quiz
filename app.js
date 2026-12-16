@@ -30,7 +30,6 @@
     badge: $("lesson-badge"),
     card: $("quiz-card"),
     results: $("results"),
-    romajiToggle: $("romaji-toggle"),
     live: $("live-status"),
     themeToggle: $("theme-toggle"),
     soundToggle: $("sound-toggle"),
@@ -42,7 +41,7 @@
   // ---------------------------------------------------------------- storage
   const defaults = {
     lessons: {},
-    settings: { romaji: false, theme: "auto", sound: false },
+    settings: { theme: "auto", sound: false },
     lastLesson: lessonNumbers[0],
     weak: {},
     mixed: { best: 0, runs: 0 },
@@ -147,21 +146,35 @@
     }
   }
 
-  function setSoundButton() {
+  function japaneseVoice() {
+    if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance !== "function") return null;
+    try {
+      const voices = window.speechSynthesis.getVoices() || [];
+      return voices.find((voice) => /^ja(?:[-_]|$)/i.test(voice.lang || "")) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function speechAvailable() {
+    return Boolean(japaneseVoice());
+  }
+
+  function syncSpeechControls() {
     if (!els.soundToggle) return;
+    const available = speechAvailable();
+    els.soundToggle.hidden = !available;
     els.soundToggle.setAttribute("aria-pressed", String(Boolean(store.settings.sound)));
     els.soundToggle.classList.toggle("is-on", Boolean(store.settings.sound));
   }
 
-  function speechAvailable() {
-    return "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
-  }
-
   function speakEntry(entry) {
-    if (!speechAvailable()) return;
+    const voice = japaneseVoice();
+    if (!voice) return;
     try {
       const utterance = new window.SpeechSynthesisUtterance(entry.kana[0]);
-      utterance.lang = "ja-JP";
+      utterance.voice = voice;
+      utterance.lang = voice.lang || "ja-JP";
       utterance.rate = 0.85;
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
@@ -370,7 +383,7 @@
     const parts = [
       `<span class="answer-kana jp">${primaryKana(entry)}</span>`,
       entry.display ? `<span class="answer-kanji jp">${entry.display}</span>` : "",
-      store.settings.romaji ? `<span class="answer-romaji">${romajiOf(entry.kana[0])}</span>` : "",
+      `<span class="answer-romaji">${romajiOf(entry.kana[0])}</span>`,
       entry.note ? `<span class="answer-note jp">（${entry.note}）</span>` : "",
     ].filter(Boolean);
 
@@ -493,12 +506,10 @@
       meaning.className = "meaning";
       meaning.textContent = entry.english;
       li.append(" ", meaning);
-      if (store.settings.romaji) {
-        const romaji = document.createElement("span");
-        romaji.className = "missed-romaji";
-        romaji.textContent = romajiOf(entry.kana[0]);
-        li.append(" ", romaji);
-      }
+      const romaji = document.createElement("span");
+      romaji.className = "missed-romaji";
+      romaji.textContent = romajiOf(entry.kana[0]);
+      li.append(" ", romaji);
       if (speechAvailable()) {
         li.append(" ", makeSpeakButton("Hear word", entry));
       }
@@ -675,13 +686,6 @@
     submit();
   });
 
-  els.romajiToggle.addEventListener("click", () => {
-    store.settings.romaji = !store.settings.romaji;
-    els.romajiToggle.setAttribute("aria-pressed", String(store.settings.romaji));
-    els.romajiToggle.classList.toggle("is-on", store.settings.romaji);
-    saveStore();
-  });
-
   if (els.themeToggle) {
     els.themeToggle.addEventListener("click", () => {
       store.settings.theme = THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length];
@@ -693,9 +697,13 @@
   if (els.soundToggle) {
     els.soundToggle.addEventListener("click", () => {
       store.settings.sound = !store.settings.sound;
-      setSoundButton();
+      syncSpeechControls();
       saveStore();
     });
+  }
+
+  if ("speechSynthesis" in window && typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", syncSpeechControls);
   }
 
   if (els.mixedStart) {
@@ -745,10 +753,8 @@
     setFeedback("incorrect", "Kana conversion failed to load — you can still type kana directly.");
   }
 
-  els.romajiToggle.setAttribute("aria-pressed", String(store.settings.romaji));
-  els.romajiToggle.classList.toggle("is-on", store.settings.romaji);
   applyTheme();
-  setSoundButton();
+  syncSpeechControls();
   if (els.progressBar) {
     els.progressBar.setAttribute("aria-valuemin", "0");
     els.progressBar.setAttribute("aria-valuemax", "100");
