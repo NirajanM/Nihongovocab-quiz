@@ -470,85 +470,75 @@ body::before {
 }
 .level-btn.is-active .level-sub { color: var(--accent-strong); opacity: .82; }
 
-/* ------------------------------------------------------------------- stage */
-.stage {
-  min-width: 0;
+.rail-modes {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 7px;
+  margin-top: 2px;
 }
 
-.mode-bar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.mode-tab {
+.mode-card {
   appearance: none;
-  min-width: 0;
-  min-height: 58px;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 9px 11px;
+  padding: 9px 10px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, background .16s ease, color .16s ease;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, background .16s ease;
 }
-.mode-tab:hover:not(:disabled) {
+.mode-card:hover:not(:disabled) {
   border-color: var(--line-strong);
   transform: translateY(-1px);
   box-shadow: var(--shadow-soft);
 }
-.mode-tab:active:not(:disabled) { transform: translateY(0) scale(.99); }
-.mode-tab:disabled {
+.mode-card:active:not(:disabled) { transform: translateY(0) scale(.99); }
+.mode-card:disabled {
   opacity: .5;
   cursor: not-allowed;
   box-shadow: none;
 }
 
-.mode-tab--mixed {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+.mode-card--mixed {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
   background: linear-gradient(135deg, var(--surface), var(--accent-soft));
 }
-.mode-tab--mixed .mode-glyph {
+.mode-card--mixed .mode-glyph {
   background: color-mix(in srgb, var(--accent) 16%, var(--surface));
   color: var(--accent-strong);
 }
-.mode-tab--weak .mode-glyph {
+.mode-card--weak .mode-glyph {
   background: var(--gold-soft);
   color: var(--gold);
 }
-
-.mode-tab.is-active {
-  border-color: transparent;
-  background: linear-gradient(145deg, var(--accent), var(--accent-strong));
-  color: var(--on-accent);
-  box-shadow: 0 10px 22px -14px var(--accent), 0 1px 0 rgba(255, 255, 255, .18) inset;
+.mode-card.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-soft);
 }
-.mode-tab.is-active:hover:not(:disabled) { border-color: transparent; }
-.mode-tab.is-active .mode-glyph {
-  background: color-mix(in srgb, var(--on-accent) 18%, transparent);
+.mode-card.is-active .mode-glyph {
+  background: var(--accent);
   color: var(--on-accent);
 }
-.mode-tab.is-active .mode-sub { color: var(--on-accent); opacity: .78; }
-.mode-tab.is-active:disabled { opacity: .78; }
+.mode-card--weak.is-active .mode-glyph {
+  background: var(--gold);
+  color: var(--on-accent);
+}
 
 .mode-glyph {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--accent-strong);
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .mode-glyph svg { display: block; }
 
@@ -561,7 +551,7 @@ body::before {
 }
 
 .mode-title {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: .01em;
   line-height: 1.25;
@@ -574,6 +564,20 @@ body::before {
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
+
+.mode-arrow {
+  flex: 0 0 auto;
+  display: inline-flex;
+  color: var(--muted);
+  transition: transform .18s ease, color .18s ease;
+}
+.mode-card:hover:not(:disabled) .mode-arrow {
+  color: var(--accent);
+  transform: translateX(2px);
+}
+
+/* ------------------------------------------------------------------- stage */
+.stage { min-width: 0; }
 
 .card {
   position: relative;
@@ -640,6 +644,9 @@ body::before {
   color: var(--text);
   text-wrap: balance;
   overflow-wrap: anywhere;
+}
+.prompt.prompt-in {
+  animation: prompt-in .24s cubic-bezier(.22, .8, .24, 1) both;
 }
 
 .prompt-note {
@@ -745,6 +752,7 @@ kbd {
   align-items: center;
   gap: 7px;
   color: var(--ok);
+  animation: verdict-pop .32s cubic-bezier(.2, 1.3, .4, 1) both;
 }
 .feedback.correct .verdict::before {
   content: "✓";
@@ -844,7 +852,8 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-#score { color: var(--accent); font-weight: 600; }
+#score { display: inline-block; color: var(--accent); font-weight: 600; }
+#score.pop { animation: score-pop .32s cubic-bezier(.2, 1.4, .4, 1) both; }
 #score:empty { color: transparent; }
 
 /* ----------------------------------------------------------------- results */
@@ -1035,6 +1044,20 @@ kbd {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
+@keyframes prompt-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes verdict-pop {
+  0% { opacity: 0; transform: scale(.86) translateY(3px); }
+  60% { opacity: 1; transform: scale(1.06) translateY(0); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes score-pop {
+  0% { transform: scale(.8); opacity: .4; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
 
 /* -------------------------------------------------------------- responsive */
 @media (max-width: 820px) {
@@ -1069,17 +1092,16 @@ kbd {
   }
 
   .level-btn { padding: 8px 11px; }
-  .mode-tab {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 6px;
-    min-height: 68px;
-    padding: 9px 10px;
+  .rail-modes {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 0;
   }
-  .mode-glyph { width: 28px; height: 28px; border-radius: 9px; }
-  .mode-title { font-size: 12px; }
-  .mode-sub { font-size: 9.5px; }
+  .mode-card {
+    flex: 1 1 150px;
+    width: auto;
+  }
 
   .card {
     padding: 22px 18px;
@@ -1115,14 +1137,21 @@ kbd {
 }
 
 @media (max-width: 440px) {
-  .mode-tab {
-    gap: 5px;
-    min-height: 64px;
-    padding: 8px;
+  .rail-modes {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 7px;
   }
-  .mode-glyph { width: 26px; height: 26px; border-radius: 8px; }
-  .mode-title { font-size: 11.5px; }
-  .mode-sub { font-size: 9px; }
+  .mode-card {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 9px;
+    gap: 7px;
+  }
+  .mode-glyph { width: 28px; height: 28px; border-radius: 8px; }
+  .mode-arrow { display: none; }
+  .mode-title { font-size: 12px; }
+  .mode-sub { font-size: 10px; }
 }
 
 @media (max-width: 400px) {

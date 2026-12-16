@@ -76,12 +76,41 @@ Object.defineProperty(window, "Audio", {
     pause() {}
   },
 });
+let oscillatorStarts = 0;
+Object.defineProperty(window, "AudioContext", {
+  configurable: true,
+  value: class {
+    constructor() {
+      this.currentTime = 0;
+      this.state = "running";
+      this.destination = {};
+    }
+    resume() {}
+    createOscillator() {
+      return {
+        type: "",
+        frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+        connect() {},
+        start() {
+          oscillatorStarts += 1;
+        },
+        stop() {},
+      };
+    }
+    createGain() {
+      return {
+        gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+        connect() {},
+      };
+    }
+  },
+});
 // Old v2 saves stored romaji: false by default; the v3 migration turns it on once.
 window.localStorage.setItem(
   "minna-vocab:v2",
   JSON.stringify({
     lessons: {},
-    settings: { romaji: false, theme: "auto", sound: false },
+    settings: { romaji: false, theme: "auto" },
     lastLesson: 1,
     weak: {},
     mixed: { best: 0, runs: 0 },
@@ -180,7 +209,6 @@ const emptyLessons = [];
 for (let n = 1; n <= 50; n += 1) if (!VOCAB.lessons[n]?.entries?.length) emptyLessons.push(n);
 ok(emptyLessons.length === 0, "all 50 lessons have entries", `empty lessons: ${emptyLessons.join(", ")}`);
 ok($("#rail-range").textContent.trim() === "1–25", "N5 range label starts at 1–25");
-ok($("#mode-lesson").classList.contains("is-active"), "Lessons mode tab is active by default");
 ok($("#mixed-start").textContent.includes("Mixed practice"), "mixed practice mode is labelled clearly");
 const weakModeTab = $("#weak-start");
 ok(weakModeTab.disabled === true, "weak mode starts disabled when there are no weak words");
@@ -221,20 +249,21 @@ ok(!doc.documentElement.hasAttribute("data-theme"), "auto mode removes html[data
 console.log("\nsound toggle");
 const soundToggle = $("#sound-toggle");
 ok(Boolean(soundToggle), "#sound-toggle exists");
-ok(soundToggle.hidden === false, "auto pronunciation is shown when a Japanese voice exists");
-ok(soundToggle.getAttribute("aria-pressed") === "false", "sound starts off");
-click(soundToggle);
-ok(soundToggle.getAttribute("aria-pressed") === "true", "sound toggles on");
-ok(soundToggle.classList.contains("is-on"), "sound button gains .is-on");
+ok(soundToggle.hidden === false, "sound toggle is available");
+ok(soundToggle.getAttribute("aria-pressed") === "true", "sound starts on");
+ok(soundToggle.classList.contains("is-on"), "sound button starts active");
 click(soundToggle);
 ok(soundToggle.getAttribute("aria-pressed") === "false", "sound toggles off");
 ok(!soundToggle.classList.contains("is-on"), "sound button loses .is-on");
+click(soundToggle);
+ok(soundToggle.getAttribute("aria-pressed") === "true", "sound toggles back on");
+ok(soundToggle.classList.contains("is-on"), "sound button regains .is-on");
 fakeVoices.length = 0;
 for (const listener of voiceListeners) listener();
-ok(soundToggle.hidden === false, "auto pronunciation stays available via bundled audio without a voice");
+ok(soundToggle.hidden === false, "sound toggle stays available via bundled audio without a voice");
 fakeVoices.push({ name: "Test Japanese", lang: "ja-JP" });
 for (const listener of voiceListeners) listener();
-ok(soundToggle.hidden === false, "auto pronunciation returns when a Japanese voice appears");
+ok(soundToggle.hidden === false, "sound toggle returns when a Japanese voice appears");
 
 console.log("\ncorrect answer advances");
 const progressBar = $(".progress");
@@ -242,7 +271,9 @@ ok(Boolean(progressBar), ".progress progressbar exists");
 ok(progressBar.getAttribute("aria-valuemin") === "0" && progressBar.getAttribute("aria-valuemax") === "100",
   "progressbar aria range is 0..100");
 const first = currentEntry().prompt;
+const oscBefore = oscillatorStarts;
 await answerCorrectly();
+ok(oscillatorStarts > oscBefore, "correct answer plays a win chime");
 ok(Number(progressBar.getAttribute("aria-valuenow")) > 0, "progressbar aria-valuenow updates after a correct answer",
   `aria-valuenow was ${JSON.stringify(progressBar.getAttribute("aria-valuenow"))}`);
 pressEnter();
@@ -332,8 +363,7 @@ click(mixedButton);
 ok($("#lesson-badge").textContent.trim() === "Mixed practice", "mixed session shows Mixed practice badge",
   `badge was ${JSON.stringify($("#lesson-badge").textContent)}`);
 ok(mixedButton.classList.contains("is-active") && mixedButton.getAttribute("aria-pressed") === "true",
-  "mixed practice tab becomes active");
-ok($("#mode-lesson").classList.contains("is-active") === false, "Lessons tab deactivates in mixed practice");
+  "mixed practice card becomes active");
 ok($$count(".chip.is-active") === 0, "mixed session has no active lesson chip");
 ok($("#results").hidden === true, "results stay hidden when mixed practice starts");
 

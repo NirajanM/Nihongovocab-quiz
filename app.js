@@ -41,7 +41,6 @@
     live: $("live-status"),
     themeToggle: $("theme-toggle"),
     soundToggle: $("sound-toggle"),
-    lessonMode: $("mode-lesson"),
     mixedStart: $("mixed-start"),
     weakStart: $("weak-start"),
     weakCount: $("weak-count"),
@@ -52,7 +51,7 @@
   const STORE_VERSION = 4;
   const defaults = {
     lessons: {},
-    settings: { romaji: true, theme: "auto", sound: false },
+    settings: { romaji: true, theme: "auto", sound: true },
     lastLesson: lessonNumbers[0],
     lastByLevel: {
       N5: LEVEL_LESSONS.N5[0] ?? 1,
@@ -319,8 +318,26 @@
     return speak;
   }
 
-  function maybeSpeak(entry) {
-    if (store.settings.sound) speakEntry(entry);
+  let speakTimer = 0;
+
+  function scheduleSpeak(entry, delay = 0) {
+    clearTimeout(speakTimer);
+    if (!store.settings.sound) return;
+    if (delay > 0) {
+      speakTimer = window.setTimeout(() => speakEntry(entry), delay);
+    } else {
+      speakEntry(entry);
+    }
+  }
+
+  function playEffect(name, ...args) {
+    if (!store.settings.sound) return;
+    const sfx = window.nihongoSfx;
+    if (sfx && typeof sfx[name] === "function") {
+      try {
+        sfx[name](...args);
+      } catch {}
+    }
   }
 
   // ----------------------------------------------------------------- weakest
@@ -357,10 +374,9 @@
       .map((item) => item.entry);
   }
 
-  function syncModeTabs() {
-    const active = state ? (state.mode === "retry" ? state.origin : state.mode) : "lesson";
+  function syncModeCards() {
+    const active = state ? (state.mode === "retry" ? state.origin : state.mode) : null;
     const tabs = [
-      [els.lessonMode, "lesson"],
       [els.mixedStart, "mixed"],
       [els.weakStart, "weak"],
     ];
@@ -385,7 +401,7 @@
       els.weakStart.setAttribute("aria-label", label);
     }
     if (els.weakCount) els.weakCount.textContent = String(count);
-    syncModeTabs();
+    syncModeCards();
   }
 
   function renderLevelSwitch() {
@@ -549,6 +565,7 @@
 
   function nextQuestion() {
     clearTimeout(advanceTimer);
+    clearTimeout(speakTimer);
     setFeedback("", "");
     els.mirror.textContent = "";
     els.answer.value = "";
@@ -558,10 +575,18 @@
     state.current = state.queue[0];
     state.phase = "ask";
     els.prompt.textContent = state.current.english;
+    els.prompt.classList.remove("prompt-in");
+    void els.prompt.offsetWidth;
+    els.prompt.classList.add("prompt-in");
     els.promptNote.hidden = !state.current.note;
     els.promptNote.textContent = state.current.note ? `（${state.current.note}）` : "";
     els.remaining.textContent = `${state.queue.length} left`;
+    els.score.classList.remove("pop");
     els.score.textContent = state.streak > 1 ? `${state.streak} in a row` : "";
+    if (state.streak > 1) {
+      void els.score.offsetWidth;
+      els.score.classList.add("pop");
+    }
     const percent = state.total ? (state.completed / state.total) * 100 : 0;
     setProgress(percent, `${state.queue.length} left`);
     els.answer.disabled = false;
@@ -625,7 +650,8 @@
       els.feedback.append(line);
       announce("Correct");
       recordCorrect(entry);
-      maybeSpeak(entry);
+      playEffect("correct", state.streak);
+      scheduleSpeak(entry, 240);
       setProgress(state.total ? (state.completed / state.total) * 100 : 0);
       advanceTimer = window.setTimeout(nextQuestion, ADVANCE_DELAY);
       return;
@@ -642,7 +668,8 @@
     hint.textContent = "Enter to continue";
     els.feedback.append(hint);
     announce(`Incorrect. The answer is ${entry.kana[0]}`);
-    maybeSpeak(entry);
+    playEffect("wrong");
+    scheduleSpeak(entry, 200);
 
     // Retry this word later in the run instead of dropping it.
     const failed = state.queue.shift();
@@ -664,7 +691,7 @@
     hint.textContent = "Enter to continue";
     els.feedback.append(hint);
     announce(`Skipped. The answer is ${entry.kana[0]}`);
-    maybeSpeak(entry);
+    scheduleSpeak(entry, 0);
     state.queue.push(state.queue.shift());
     els.answer.select();
     els.answer.focus();
@@ -844,6 +871,7 @@
       els.results.focus({ preventScroll: true });
     } catch {}
     announce(`${eyebrow} complete. Accuracy ${Math.round(accuracy * 100)} percent.`);
+    playEffect("finish", accuracy);
     if (typeof window.nihongoCelebrate === "function") {
       try {
         window.nihongoCelebrate(accuracy);
@@ -915,17 +943,6 @@
 
   if (els.weakStart) {
     els.weakStart.addEventListener("click", () => startWeak());
-  }
-
-  if (els.lessonMode) {
-    els.lessonMode.addEventListener("click", () => {
-      if (state && (state.mode === "lesson" || (state.mode === "retry" && state.origin === "lesson"))) return;
-      const level = currentLevel();
-      const lessons = levelLessons(level);
-      const preferred = Number(store.lastByLevel?.[level]);
-      const target = lessons.includes(preferred) ? preferred : lessons[0];
-      if (target != null) startLesson(target);
-    });
   }
 
   for (const button of els.levelButtons) {
