@@ -150,6 +150,13 @@
   <script src="app.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      var hadController = Boolean(navigator.serviceWorker.controller);
+      var reloadingForUpdate = false;
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!hadController || reloadingForUpdate) return;
+        reloadingForUpdate = true;
+        location.reload();
+      });
       window.addEventListener("load", function () {
         navigator.serviceWorker.register("./sw.js").catch(function () {});
       });

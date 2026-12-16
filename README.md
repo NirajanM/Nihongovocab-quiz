@@ -83,8 +83,10 @@ Regenerating data is a one-time operation and is committed; the site itself has
 no build step and no network dependencies.
 
 When shipping changes to the shell files (`index.html`, `style.css`, `app.js`,
-data, icons), bump `CACHE_NAME` in `sw.js` so installed copies refresh their
-precache.
+data, icons), bump `CACHE_NAME` in `sw.js` so installed copies clear their old
+precache. The worker fetches network-first with `cache: "no-store"` while
+online, so new deploys are not mixed with stale cached assets, and activates
+new versions immediately.
 
 ## Content and licensing
 

@@ -1,5 +1,6 @@
 // Offline app shell. Cache name changes whenever the shipped files change.
-const CACHE_NAME = "minna-vocab-v3";
+const CACHE_NAME = "minna-vocab-v4";
+const CACHE_PREFIX = "minna-vocab-";
 const SHELL = [
   "./",
   "./index.html",
@@ -18,6 +19,7 @@ const SHELL = [
 ];
 
 const INDEX_URL = new URL("./index.html", self.location).href;
+const ROOT_URL = new URL("./", self.location).href;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -30,18 +32,37 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
+    (async () => {
+      const keys = await caches.keys();
+      const stale = keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME);
+      await Promise.all(stale.map((key) => caches.delete(key)));
+      await self.clients.claim();
+      if (stale.length) {
+        const clients = await self.clients.matchAll({ type: "window" });
+        for (const client of clients) {
+          try {
+            client.navigate(client.url);
+          } catch {}
+        }
+      }
+    })(),
   );
 });
 
-function cacheResponse(cacheKey, response) {
-  if (!response || !response.ok || response.type !== "basic") return response;
-  const copy = response.clone();
-  caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy)).catch(() => {});
-  return response;
+async function networkFirst(request, cacheKey) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    // Bypass the HTTP cache so a fresh deploy never mixes old assets with new HTML.
+    const response = await fetch(request, { cache: "no-store" });
+    if (response && response.ok && response.type === "basic") {
+      cache.put(cacheKey || request, response.clone()).catch(() => {});
+    }
+    return response;
+  } catch (error) {
+    const cached = await cache.match(cacheKey || request);
+    if (cached) return cached;
+    throw error;
+  }
 }
 
 self.addEventListener("fetch", (event) => {
@@ -53,25 +74,14 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then((response) => cacheResponse(INDEX_URL, response))
-        .catch(() =>
-          caches.match(INDEX_URL).then((cached) => cached || caches.match(new URL("./", self.location).href)),
-        ),
+      networkFirst(request, INDEX_URL).catch(async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const fallback = (await cache.match(INDEX_URL)) || (await cache.match(ROOT_URL));
+        return fallback || new Response("Offline", { status: 503, headers: { "content-type": "text/plain" } });
+      }),
     );
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request)
-        .then((response) => cacheResponse(request, response))
-        .catch(() => cached);
-      if (cached) {
-        event.waitUntil(network.then(() => {}, () => {}));
-        return cached;
-      }
-      return network;
-    }),
-  );
+  event.respondWith(networkFirst(request).catch(() => new Response("Offline", { status: 503 })));
 });
