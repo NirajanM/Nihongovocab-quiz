@@ -61,6 +61,17 @@ Object.defineProperty(window, "speechSynthesis", {
     removeEventListener: (type, listener) => voiceListeners.delete(listener),
   },
 });
+// Old v2 saves stored romaji: false by default; the v3 migration turns it on once.
+window.localStorage.setItem(
+  "minna-vocab:v2",
+  JSON.stringify({
+    lessons: {},
+    settings: { romaji: false, theme: "auto", sound: false },
+    lastLesson: 1,
+    weak: {},
+    mixed: { best: 0, runs: 0 },
+  }),
+);
 for (const src of scriptSrcs) {
   if (/^(?:https?:)?\/\//i.test(src)) continue;
   const file = src.replace(/^\.?\//, "");
@@ -151,6 +162,18 @@ ok($$count("#lesson-rail .chip") === 25, "rail renders 25 lesson chips",
   `found ${$$count("#lesson-rail .chip")}`);
 ok($("#prompt").textContent.trim().length > 0, "first prompt is populated");
 ok(Boolean(currentEntry().entry), "first prompt is a vocab entry");
+
+console.log("\nromaji toggle");
+const romajiToggle = $("#romaji-toggle");
+ok(Boolean(romajiToggle), "#romaji-toggle exists");
+ok(romajiToggle.getAttribute("aria-pressed") === "true", "romaji is on by default");
+ok(romajiToggle.classList.contains("is-on"), "romaji button starts active");
+click(romajiToggle);
+ok(romajiToggle.getAttribute("aria-pressed") === "false", "romaji toggles off");
+ok(!romajiToggle.classList.contains("is-on"), "romaji button loses .is-on");
+click(romajiToggle);
+ok(romajiToggle.getAttribute("aria-pressed") === "true", "romaji toggles back on");
+ok(romajiToggle.classList.contains("is-on"), "romaji button regains .is-on");
 
 console.log("\ntheme toggle");
 const themeToggle = $("#theme-toggle");

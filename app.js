@@ -30,6 +30,7 @@
     badge: $("lesson-badge"),
     card: $("quiz-card"),
     results: $("results"),
+    romajiToggle: $("romaji-toggle"),
     live: $("live-status"),
     themeToggle: $("theme-toggle"),
     soundToggle: $("sound-toggle"),
@@ -39,9 +40,10 @@
   };
 
   // ---------------------------------------------------------------- storage
+  const STORE_VERSION = 3;
   const defaults = {
     lessons: {},
-    settings: { theme: "auto", sound: false },
+    settings: { romaji: true, theme: "auto", sound: false },
     lastLesson: lessonNumbers[0],
     weak: {},
     mixed: { best: 0, runs: 0 },
@@ -55,11 +57,17 @@
       const settings = parsed.settings && typeof parsed.settings === "object" ? parsed.settings : {};
       const mixed = parsed.mixed && typeof parsed.mixed === "object" ? parsed.mixed : {};
       const lastLesson = Number(parsed.lastLesson);
+      const legacy = !(Number(parsed.version) >= STORE_VERSION);
       return {
         ...defaults,
         ...parsed,
+        version: STORE_VERSION,
         lessons: parsed.lessons && typeof parsed.lessons === "object" ? { ...parsed.lessons } : {},
-        settings: { ...defaults.settings, ...settings },
+        settings: {
+          ...defaults.settings,
+          ...settings,
+          ...(legacy ? { romaji: true } : {}),
+        },
         weak: parsed.weak && typeof parsed.weak === "object" ? { ...parsed.weak } : {},
         mixed: { best: 0, runs: 0, ...mixed },
         lastLesson: lessonNumbers.includes(lastLesson) ? lastLesson : defaults.lastLesson,
@@ -71,6 +79,7 @@
         lastLesson: defaults.lastLesson,
         weak: {},
         mixed: { best: 0, runs: 0 },
+        version: STORE_VERSION,
       };
     }
   }
@@ -158,6 +167,12 @@
 
   function speechAvailable() {
     return Boolean(japaneseVoice());
+  }
+
+  function syncRomajiToggle() {
+    if (!els.romajiToggle) return;
+    els.romajiToggle.setAttribute("aria-pressed", String(Boolean(store.settings.romaji)));
+    els.romajiToggle.classList.toggle("is-on", Boolean(store.settings.romaji));
   }
 
   function syncSpeechControls() {
@@ -383,7 +398,7 @@
     const parts = [
       `<span class="answer-kana jp">${primaryKana(entry)}</span>`,
       entry.display ? `<span class="answer-kanji jp">${entry.display}</span>` : "",
-      `<span class="answer-romaji">${romajiOf(entry.kana[0])}</span>`,
+      store.settings.romaji ? `<span class="answer-romaji">${romajiOf(entry.kana[0])}</span>` : "",
       entry.note ? `<span class="answer-note jp">（${entry.note}）</span>` : "",
     ].filter(Boolean);
 
@@ -506,10 +521,12 @@
       meaning.className = "meaning";
       meaning.textContent = entry.english;
       li.append(" ", meaning);
-      const romaji = document.createElement("span");
-      romaji.className = "missed-romaji";
-      romaji.textContent = romajiOf(entry.kana[0]);
-      li.append(" ", romaji);
+      if (store.settings.romaji) {
+        const romaji = document.createElement("span");
+        romaji.className = "missed-romaji";
+        romaji.textContent = romajiOf(entry.kana[0]);
+        li.append(" ", romaji);
+      }
       if (speechAvailable()) {
         li.append(" ", makeSpeakButton("Hear word", entry));
       }
@@ -686,6 +703,14 @@
     submit();
   });
 
+  if (els.romajiToggle) {
+    els.romajiToggle.addEventListener("click", () => {
+      store.settings.romaji = !store.settings.romaji;
+      syncRomajiToggle();
+      saveStore();
+    });
+  }
+
   if (els.themeToggle) {
     els.themeToggle.addEventListener("click", () => {
       store.settings.theme = THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length];
@@ -754,6 +779,7 @@
   }
 
   applyTheme();
+  syncRomajiToggle();
   syncSpeechControls();
   if (els.progressBar) {
     els.progressBar.setAttribute("aria-valuemin", "0");

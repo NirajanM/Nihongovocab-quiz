@@ -1051,6 +1051,7 @@ kbd {
   .topbar-tools { gap: 5px; }
   .ghost { height: 38px; }
   .tool--icon { width: 38px; }
+  #romaji-toggle { padding: 0 9px; font-size: 10px; }
   .prompt { font-size: clamp(1.85rem, 8.4vw, 2.5rem); }
   .stats dd { font-size: 1.35rem; }
   .actions button { flex: 1 1 auto; }
@@ -1064,6 +1065,7 @@ kbd {
   .topbar-tools { gap: 4px; }
   .ghost { height: 34px; }
   .tool--icon { width: 34px; }
+  #romaji-toggle { padding: 0 7px; font-size: 9px; letter-spacing: .08em; }
 }
 
 @media (prefers-reduced-motion: reduce) {

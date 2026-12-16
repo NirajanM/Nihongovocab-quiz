@@ -20,8 +20,9 @@ Live: <https://binit27.github.io/Nihongovocab-quiz/>
   them cleanly in a later pass.
 - The results card shows accuracy, best score, the words you missed, and
   one-click retry, replay, and next-lesson actions.
-- The reveal and the missed list always show the romaji reading alongside
-  the kana, kanji, and usage note.
+- The reveal and the missed list show the romaji reading alongside the kana,
+  kanji, and usage note. **romaji** in the header turns this on and off; it is
+  on by default.
 - **Auto pronunciation** appears in the header when the browser exposes a
   Japanese speech voice (common on phones and most desktop browsers). It
   speaks the word on reveal and on a correct answer. Browsers without a
