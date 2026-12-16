@@ -1,7 +1,7 @@
-# Minna no Nihongo I — vocabulary drill
+# Minna no Nihongo I: vocabulary drill
 
 A no-build, offline-capable vocabulary quiz for *Minna no Nihongo Shokyū I*
-(lessons 1–25). An English meaning is shown; you type the Japanese reading in
+(lessons 1-25). An English meaning is shown; you type the Japanese reading in
 romaji and it is converted to kana as you type. Katakana is part of the
 vocabulary, so katakana words accept both katakana and hiragana input.
 
@@ -9,22 +9,39 @@ Live: <https://binit27.github.io/Nihongovocab-quiz/>
 
 ## Using it
 
-- Pick a lesson on the left (on mobile: scroll the lesson strip).
+- Pick a lesson on the left (on mobile: scroll the lesson strip). Seen lessons
+  show a mastery bar based on your best score.
 - Type the reading, press **Enter**. `ノート` and `のーと` both work.
-- Wrong answer or **Esc** → the reading is revealed, **Enter** continues. Missed
+- Wrong answer or **Esc** reveals the reading, **Enter** continues. Missed
   words come back later in the same run.
-- The card at the end shows accuracy, your best score for that lesson, and the
-  words you missed. Progress is kept in `localStorage`.
+- **Mixed review** draws 20 random words from all lessons.
+- **Weak words** tracks every word you miss or skip. Those words return in a
+  Weak words session (up to 20 at a time, most-missed first) until you answer
+  them cleanly in a later pass.
+- The results card shows accuracy, best score, the words you missed, and
+  one-click retry, replay, and next-lesson actions.
+- **romaji** shows romaji hints in the reveal and missed list. **Auto
+  pronunciation** speaks the word on reveal and on a correct answer using the
+  browser's speech synthesis (when available). The theme button cycles
+  auto, light, and dark.
+- Progress, weak words, and settings are kept in `localStorage`.
+- The app is installable and works offline: it ships a web app manifest and a
+  service worker that caches the app shell on first visit. Add it to your home
+  screen on a phone, or just open `index.html` from disk.
 
 ## Layout
 
 ```
-index.html                markup for the drill (loads three scripts)
-style.css                 theme, light + dark via prefers-color-scheme
-app.js                    quiz engine: queue, matching, scoring, results
-data/vocab.js             window.MINNA_VOCAB — the whole dataset
+index.html                markup for the drill (loads the local scripts)
+style.css                 washi/sumi theme, light + dark, manual theme override
+app.js                    quiz engine: queue, matching, scoring, weak words, results
+data/vocab.js             window.MINNA_VOCAB, the whole dataset
 data/SOURCES.md           where the words come from and what was filtered out
 vendor/wanakana.min.js    Wanakana 5.3.1, MIT, vendored (no CDN at runtime)
+manifest.webmanifest      installable app metadata
+sw.js                     offline app-shell cache
+celebrate.js              paper-confetti flourish on strong results (optional hook)
+icons/                    app icons, favicon, maskable icon, apple-touch-icon
 tools/build-vocab.mjs     regenerates data/vocab.js from the source snapshots
 tools/validate-vocab.mjs  data invariants (kana-only readings, required fields)
 tools/smoke-test.mjs      jsdom test that drives the real UI
@@ -32,6 +49,8 @@ tools/smoke-test.mjs      jsdom test that drives the real UI
 
 There is no bundler and no framework: open `index.html` from disk and it works,
 because the vocabulary is a plain `<script>` rather than a `fetch`ed JSON file.
+The service worker and manifest only activate over `http(s)` (for example
+GitHub Pages).
 
 ## Answer matching
 
@@ -40,7 +59,7 @@ converted to hiragana with Wanakana, whitespace stripped. That single rule is
 what makes katakana words, half-width katakana, full-width romaji and long-vowel
 marks (`ー`) all compare correctly.
 
-`convertLongVowelMark: false` is required — Wanakana's default rewrites `ノート`
+`convertLongVowelMark: false` is required: Wanakana's default rewrites `ノート`
 to `のうと`, which would make the textbook spelling untypeable.
 
 Kanji never appears in a `kana` array; it lives in `display` and is only shown,
@@ -56,6 +75,10 @@ npm run build     # re-extract data/vocab.js (needs network, for lessons 15-25)
 
 Regenerating data is a one-time operation and is committed; the site itself has
 no build step and no network dependencies.
+
+When shipping changes to the shell files (`index.html`, `style.css`, `app.js`,
+data, icons), bump `CACHE_NAME` in `sw.js` so installed copies refresh their
+precache.
 
 ## Content and licensing
 
